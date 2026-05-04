@@ -7,7 +7,7 @@
 #include <sys/wait.h>
 #include <sys/stat.h>
 #include "parser.h"
-
+#include "debug.h"
 /*
 int parse() {
     FILE *file = fopen();
@@ -69,6 +69,11 @@ int main(int argc, char *argv[]) {
 
 
     char **lines = file_to_str_char(file_str);
+    print_lines(lines);
+    pretty_lines(lines);
+    printf("====================\n");
+    print_lines(lines);
+
     free_lines(lines);
     return 0;
 }

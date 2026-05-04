@@ -10,5 +10,7 @@ struct rule {
 int count_lines(FILE *file);
 char **file_to_str_char(char *file_str);
 void free_lines(char **buff);
+void pretty_lines(char **lines);
+char *parse_line(char *str);
 
 #endif /* PARSERH */
