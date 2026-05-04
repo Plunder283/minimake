@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "parser.h"
 
+// Je met ces fonctions dans utils parce qu'elles seront pratique pour le -p
 void print_variable_from_list(struct variable **var_list) {
     for (int i = 0; var_list[i] != NULL; i++) {
         printf("%s = %s\n", var_list[i]->name, var_list[i]->value);
@@ -12,8 +13,13 @@ void print_rules_from_list(struct rule **rule_list) {
         printf("target: %s\n", rule_list[i]->target);
         printf("dependencies: %s\n", rule_list[i]->dependencies ? rule_list[i]->dependencies : "(none)");
         printf("recipe: %s\n", rule_list[i]->recipe ? rule_list[i]->recipe : "(none)");
-        printf("\n");
     }
 }
 
-void print_makefile(char **lines);
+void print_makefile(struct variable **var_list, struct rule **rule_list) {
+    printf("# variable\n");
+    print_variable_from_list(var_list);
+    printf("\n");
+    printf("# rules\n");
+    print_rules_from_list(rule_list);
+}

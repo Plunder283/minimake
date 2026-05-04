@@ -53,10 +53,9 @@ int main(int argc, char *argv[]) {
     struct rule **rule_list = list_rule(lines);
 
     if (print && var_list != NULL) {
-        print_variable_from_list(var_list);
+        print_makefile(var_list, rule_list);
     }
 
-    print_rules_from_list(rule_list);
     free_lines(lines);
     free_variables(var_list);
     free_rules(rule_list);
