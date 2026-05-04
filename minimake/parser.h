@@ -7,4 +7,8 @@ struct rule {
     struct rule *dependencies;
 };
 
-#endif
+int count_lines(FILE *file);
+char **file_to_str_char(char *file_str);
+void free_lines(char **buff);
+
+#endif /* PARSERH */
