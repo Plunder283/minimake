@@ -59,5 +59,6 @@ int main(int argc, char *argv[]) {
     print_rules_from_list(rule_list);
     free_lines(lines);
     free_variables(var_list);
+    free_rules(rule_list);
     return 0;
 }
