@@ -23,8 +23,6 @@ void print_options() {
     printf("\tTARGETS are target name of makefile rule to execute");
 }
 
-void print_makefile();
-
 int main(int argc, char *argv[]) {
     char *rule = NULL;
     char *file_str = NULL;
@@ -45,8 +43,12 @@ int main(int argc, char *argv[]) {
             }
 
             file_str = argv[i+1];
-        } else if (strcmp(argv[i], "-p")) {
-            // TODO : print_makefile()
+        }
+        if (strcmp(argv[i], "-p")) {
+            char **lines = file_to_str_char(file_str);
+            pretty_lines(file_str);
+            
+            free_lines(lines);
             return 0;
         }
     }
@@ -69,10 +71,8 @@ int main(int argc, char *argv[]) {
 
 
     char **lines = file_to_str_char(file_str);
-    print_lines(lines);
-    pretty_lines(lines);
-    printf("====================\n");
-    print_lines(lines);
+    
+    struct variable **var_list = list_variable(lines);
 
     free_lines(lines);
     return 0;

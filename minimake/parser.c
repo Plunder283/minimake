@@ -6,12 +6,7 @@
 #include <unistd.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
-
-enum TYPE {
-    VARIABLE,
-    RECETTE,
-    COMMANDE
-};
+#include "parser.h"
 
 int count_lines(FILE *file) {
     int count = 0;
@@ -58,7 +53,7 @@ char **file_to_str_char(char *file_str) {
 }
 
 char *parse_line(char *str) {
-    enum TYPE type;
+    enum TYPE type = UNDEFINED;
     int has_type = 0;
     char *new_str = malloc(strlen(str) + 3);
     if (new_str == NULL)
@@ -167,4 +162,71 @@ void free_lines(char **buff) {
         free(buff[i]);
     }
     free(buff);
+}
+
+struct variable **list_variable(char **lines) {
+    int count = 0;
+
+    // Compte le nb de definition de variable
+    for (int i=0; lines[i] != NULL; i++) {
+        char *str = lines[i];
+        enum TYPE type = UNDEFINED;
+
+        if (str[0] == '\t') {
+            continue;
+        }
+
+        for (int i = 0; str[i] != '\0'; i++) {
+            if (str[i] == '=') { 
+                count++;
+                break;
+            }
+        }
+    }
+
+    struct variable **var_list = malloc(sizeof(struct variable *) * (count + 1));
+    int var_list_index = 0;
+
+    for (int i=0; lines[i] != NULL; i++) {
+        char *str = lines[i];
+        enum TYPE type = UNDEFINED;
+
+        if (str[0] == '\t') {
+            continue;
+        }
+
+        for (int j = 0; str[j] != '\0'; i++) {
+            if (str[j] == '=') { 
+                type = VARIABLE;
+                break;
+            }
+        }
+
+        if (type = VARIABLE) {
+            struct variable *var = malloc(sizeof(struct variable));
+            var->name = malloc(strlen(str + 1));
+            var->value = malloc(strlen(str + 1));
+            int name_index = 0;
+            int value_index = 0;
+            int j = 0;
+            while (str[j] != '\0') {
+                if (str[j] == ' ' ) {
+                    break;
+                }
+
+                (var->name)[name_index++] = str[j];
+                j++;
+            }
+            (var->name)[name_index] = '\0';
+            j = j + 3; // Aller après le '=' + ' '
+            while (str[j] != '\0') {
+                (var->value)[value_index++] = str[j]; 
+                j++;
+            }
+            (var->value)[value_index] = '\0';
+
+            var_list[var_list_index++] = var;
+        }
+    }
+
 }
