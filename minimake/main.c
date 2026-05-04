@@ -8,11 +8,7 @@
 #include <sys/stat.h>
 #include "parser.h"
 #include "debug.h"
-/*
-int parse() {
-    FILE *file = fopen();
-}
-*/
+#include "utils.h"
 
 void print_options() {
     printf("Usage: minimake [OPTIONS] [TARGETS]\n");
@@ -24,56 +20,44 @@ void print_options() {
 }
 
 int main(int argc, char *argv[]) {
-    char *rule = NULL;
     char *file_str = NULL;
     int print = 0;
-    
-    for (int i=1; i != argc; i++) {
+
+    for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-h") == 0) {
             print_options();
             return 0;
         } else if (strcmp(argv[i], "-f") == 0) {
-            
-            if (i == argc-1) {
+            if (i == argc - 1) {
                 printf("Error no file is given after \"-f\"");
                 return 3;
             } else if (argv[i+1][0] == '-') {
                 printf("Error no file is given after \"-f\"");
                 return 2;
             }
-
             file_str = argv[i+1];
-        }
-        if (strcmp(argv[i], "-p")) {
-            char **lines = file_to_str_char(file_str);
-            pretty_lines(file_str);
-            
-            free_lines(lines);
-            return 0;
+            i++;
+        } else if (strcmp(argv[i], "-p") == 0) {
+            print = 1;
         }
     }
-    
-    // DEBUG (A commenter après)
-    if (file_str != NULL)
-        printf("File_str = %s\n", file_str);
-    else 
-        printf("File_str = NULL\n");
-
-    if (rule != NULL)
-        printf("rule = %s\n", file_str);
-    else 
-        printf("rule = NULL\n");
-
-    if (print == 1)
-        printf("print = 1\n");
-    else
-        printf("print = 0\n");
-
 
     char **lines = file_to_str_char(file_str);
-    
-    struct variable **var_list = list_variable(lines);
+    if (lines == NULL) {
+        printf("Error: could not open file\n");
+        return 1;
+    }
+    pretty_lines(lines);
 
+    struct variable **var_list = list_variable(lines);
+    struct rule **rule_list = list_rule(lines);
+
+    if (print && var_list != NULL) {
+        print_variable_from_list(var_list);
+    }
+
+    print_rules_from_list(rule_list);
     free_lines(lines);
+    free_variables(var_list);
     return 0;
 }

@@ -22,11 +22,15 @@ int count_lines(FILE *file) {
 }
 
 char **file_to_str_char(char *file_str) {
+    int allocated = 0;
     if (file_str == NULL) {
         file_str = strdup("Makefile");
-    } 
+        allocated = 1;
+    }
 
     FILE *file = fopen(file_str, "r");
+    if (allocated)
+        free(file_str);
     if (file == NULL) {
         return NULL;
     }
@@ -48,11 +52,11 @@ char **file_to_str_char(char *file_str) {
     free(lineptr);
     fclose(file);
 
-    free(file_str);
     return lines;
 }
 
-char *parse_line(char *str) {
+static char *parse_line(char *str) {
+
     enum TYPE type = UNDEFINED;
     int has_type = 0;
     char *new_str = malloc(strlen(str) + 3);
@@ -143,6 +147,9 @@ char *parse_line(char *str) {
         case COMMANDE:
             free(new_str);
             return str;
+        default:
+            free(new_str);
+            return str;
     }
     free(str);
     return new_str;
@@ -170,14 +177,13 @@ struct variable **list_variable(char **lines) {
     // Compte le nb de definition de variable
     for (int i=0; lines[i] != NULL; i++) {
         char *str = lines[i];
-        enum TYPE type = UNDEFINED;
 
         if (str[0] == '\t') {
             continue;
         }
 
-        for (int i = 0; str[i] != '\0'; i++) {
-            if (str[i] == '=') { 
+        for (int j = 0; str[j] != '\0'; j++) {
+            if (str[j] == '=') {
                 count++;
                 break;
             }
@@ -195,14 +201,14 @@ struct variable **list_variable(char **lines) {
             continue;
         }
 
-        for (int j = 0; str[j] != '\0'; i++) {
-            if (str[j] == '=') { 
+        for (int j = 0; str[j] != '\0'; j++) {
+            if (str[j] == '=') {
                 type = VARIABLE;
                 break;
             }
         }
 
-        if (type = VARIABLE) {
+        if (type == VARIABLE) {
             struct variable *var = malloc(sizeof(struct variable));
             var->name = malloc(strlen(str + 1));
             var->value = malloc(strlen(str + 1));
@@ -228,5 +234,111 @@ struct variable **list_variable(char **lines) {
             var_list[var_list_index++] = var;
         }
     }
+    var_list[var_list_index] = NULL;
+    return var_list;
+}
 
+struct rule **list_rule(char **lines) {
+    int count = 0;
+
+    for (int i = 0; lines[i] != NULL; i++) {
+        char *str = lines[i];
+        if (str[0] == '\t')
+            continue;
+        for (int j = 0; str[j] != '\0'; j++) {
+            if (str[j] == ':') {
+                count++;
+                break;
+            }
+        }
+    }
+
+    struct rule **rule_list = malloc(sizeof(struct rule *) * (count + 1));
+    int rule_list_index = 0;
+
+    for (int i = 0; lines[i] != NULL; i++) {
+        char *str = lines[i];
+        enum TYPE type = UNDEFINED;
+
+        if (str[0] == '\t')
+            continue;
+
+        for (int j = 0; str[j] != '\0'; j++) {
+            if (str[j] == ':') {
+                type = RECETTE;
+                break;
+            }
+        }
+
+        if (type == RECETTE) {
+            struct rule *rule = malloc(sizeof(struct rule));
+            rule->target = malloc(strlen(str) + 1);
+            rule->dependencies = malloc(strlen(str) + 1);
+
+            int dependencies_index = 0;
+            int target_index = 0;
+            int j = 0;
+
+            while (str[j] != '\0' && str[j] != ':') {
+                rule->target[target_index++] = str[j];
+                j++;
+            }
+            rule->target[target_index] = '\0';
+
+            if (str[j] == ':') j++;
+            while (str[j] == ' ') j++;
+
+            while (str[j] != '\0' && str[j] != '\n') {
+                rule->dependencies[dependencies_index++] = str[j];
+                j++;
+            }
+            rule->dependencies[dependencies_index] = '\0';
+
+            int recipe_len = 0;
+            int k = i + 1;
+            while (lines[k] != NULL && lines[k][0] == '\t') {
+                recipe_len += strlen(lines[k]) + 1;
+                k++;
+            }
+            rule->recipe = malloc(recipe_len + 1);
+            int recipe_index = 0;
+            k = i + 1;
+            while (lines[k] != NULL && lines[k][0] == '\t') {
+                int len = strlen(lines[k]);
+                memcpy(rule->recipe + recipe_index, lines[k], len);
+                recipe_index += len;
+                rule->recipe[recipe_index++] = '\n';
+                k++;
+            }
+            rule->recipe[recipe_index] = '\0';
+
+            rule_list[rule_list_index++] = rule;
+        }
+    }
+
+    rule_list[rule_list_index] = NULL;
+    return rule_list;
+}
+
+void free_rules(struct rule **rule_list) {
+    if (rule_list == NULL)
+        return;
+    for (int i = 0; rule_list[i] != NULL; i++) {
+        free(rule_list[i]->target);
+        free(rule_list[i]->dependencies);
+        free(rule_list[i]->recipe);
+        free(rule_list[i]);
+    }
+    free(rule_list);
+}
+
+void free_variables(struct variable **var_list) {
+    if (var_list == NULL)
+        return;
+    for (int i = 0; var_list[i] != NULL; i++) {
+        free(var_list[i]->name);
+        free(var_list[i]->value);
+        free(var_list[i]);
+    }
+    free(var_list);
 }

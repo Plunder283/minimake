@@ -11,7 +11,7 @@ enum TYPE {
 struct rule {
     char *target;
     char *recipe;
-    struct rule *dependencies;
+    char *dependencies;
 };
 
 struct variable {
@@ -23,7 +23,9 @@ int count_lines(FILE *file);
 char **file_to_str_char(char *file_str);
 void free_lines(char **buff);
 void pretty_lines(char **lines);
-char *parse_line(char *str);
 struct variable **list_variable(char **lines);
+void free_variables(struct variable **var_list);
+struct rule **list_rule(char **lines);
+void free_rules(struct rule **rule_list);
 
 #endif /* PARSERH */
