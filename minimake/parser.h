@@ -5,6 +5,7 @@ enum TYPE {
     VARIABLE,
     RECETTE,
     COMMANDE,
+    COMMENTAIRE,
     UNDEFINED
 };
 
@@ -19,6 +20,7 @@ struct variable {
     char *value;
 };
 
+enum TYPE get_line_type(char *line);
 int count_lines(FILE *file);
 char **file_to_str_char(char *file_str);
 void free_lines(char **buff);

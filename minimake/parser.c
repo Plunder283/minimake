@@ -55,33 +55,33 @@ char **file_to_str_char(char *file_str) {
     return lines;
 }
 
-static char *parse_line(char *str) {
+enum TYPE get_line_type(char *line) {
+    if (line == NULL || line[0] == '\0' || line[0] == '\n')
+        return UNDEFINED;
 
-    enum TYPE type = UNDEFINED;
-    int has_type = 0;
+    if (line[0] == '#')
+        return COMMENTAIRE;
+
+    if (line[0] == '\t')
+        return COMMANDE;
+
+    for (int i = 0; line[i] != '\0'; i++) {
+        if (line[i] == '=')
+            return VARIABLE;
+        if (line[i] == ':')
+            return RECETTE;
+    }
+
+    return UNDEFINED;
+}
+
+static char *parse_line(char *str) {
+    enum TYPE type = get_line_type(str);
     char *new_str = malloc(strlen(str) + 3);
     if (new_str == NULL)
         return str;
 
-    if (str[0] == '\t') {
-        type = COMMANDE;
-        has_type = 1;
-    } else {
-        for (int i = 0; str[i] != '\0'; i++) {
-            if (str[i] == '=') { 
-                type = VARIABLE; 
-                has_type = 1; 
-                break;
-            }
-            if (str[i] == ':') {
-                type = RECETTE;
-                has_type = 1;
-                break;
-            }
-        }
-    }
-
-    if (!has_type) {
+    if (type == UNDEFINED || type == COMMENTAIRE || type == COMMANDE) {
         free(new_str);
         return str;
     }
@@ -144,9 +144,6 @@ static char *parse_line(char *str) {
             new_str[index] = '\0';
             break;
 
-        case COMMANDE:
-            free(new_str);
-            return str;
         default:
             free(new_str);
             return str;
@@ -174,41 +171,18 @@ void free_lines(char **buff) {
 struct variable **list_variable(char **lines) {
     int count = 0;
 
-    // Compte le nb de definition de variable
-    for (int i=0; lines[i] != NULL; i++) {
-        char *str = lines[i];
-
-        if (str[0] == '\t') {
-            continue;
-        }
-
-        for (int j = 0; str[j] != '\0'; j++) {
-            if (str[j] == '=') {
-                count++;
-                break;
-            }
-        }
+    for (int i = 0; lines[i] != NULL; i++) {
+        if (get_line_type(lines[i]) == VARIABLE)
+            count++;
     }
 
     struct variable **var_list = malloc(sizeof(struct variable *) * (count + 1));
     int var_list_index = 0;
 
-    for (int i=0; lines[i] != NULL; i++) {
+    for (int i = 0; lines[i] != NULL; i++) {
         char *str = lines[i];
-        enum TYPE type = UNDEFINED;
 
-        if (str[0] == '\t') {
-            continue;
-        }
-
-        for (int j = 0; str[j] != '\0'; j++) {
-            if (str[j] == '=') {
-                type = VARIABLE;
-                break;
-            }
-        }
-
-        if (type == VARIABLE) {
+        if (get_line_type(str) == VARIABLE) {
             struct variable *var = malloc(sizeof(struct variable));
             var->name = malloc(strlen(str + 1));
             var->value = malloc(strlen(str + 1));
@@ -242,15 +216,8 @@ struct rule **list_rule(char **lines) {
     int count = 0;
 
     for (int i = 0; lines[i] != NULL; i++) {
-        char *str = lines[i];
-        if (str[0] == '\t')
-            continue;
-        for (int j = 0; str[j] != '\0'; j++) {
-            if (str[j] == ':') {
-                count++;
-                break;
-            }
-        }
+        if (get_line_type(lines[i]) == RECETTE)
+            count++;
     }
 
     struct rule **rule_list = malloc(sizeof(struct rule *) * (count + 1));
@@ -258,19 +225,8 @@ struct rule **list_rule(char **lines) {
 
     for (int i = 0; lines[i] != NULL; i++) {
         char *str = lines[i];
-        enum TYPE type = UNDEFINED;
 
-        if (str[0] == '\t')
-            continue;
-
-        for (int j = 0; str[j] != '\0'; j++) {
-            if (str[j] == ':') {
-                type = RECETTE;
-                break;
-            }
-        }
-
-        if (type == RECETTE) {
+        if (get_line_type(str) == RECETTE) {
             struct rule *rule = malloc(sizeof(struct rule));
             rule->target = malloc(strlen(str) + 1);
             rule->dependencies = malloc(strlen(str) + 1);

@@ -16,6 +16,13 @@ void print_rules_from_list(struct rule **rule_list) {
     }
 }
 
+/* 
+    TODO :
+        - Creer des fonctions statique pour print_makefile
+        - Une fois le remplacement de variable par valeur implémenté faire en sorte que -p print le contenu des variables
+
+*/
+
 void print_makefile(struct variable **var_list, struct rule **rule_list) {
     printf("# variable\n");
     print_variable_from_list(var_list);
