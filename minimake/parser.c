@@ -283,11 +283,80 @@ static char **detect_and_extract_variable_name_in_line(char *line) {
     int var_nb = 0;
 
     int is_a_var = 0;
-    int in_bracket = 0;
-    for (int i=0; line[i] != '\0'; i++);
+    for (int i=0; line[i] != '\0'; i++) {
+        if (line[i] == '$') {
+            is_a_var = 1;
+            continue;
+        } else if (is_a_var && line[i] == '(') {
+            continue;
+        } else if (is_a_var && line[i] == ')') {
+            is_a_var = 0;
+            var_nb++;
+            continue;
+        }
+    }
+
+    // Variable mal faite (pas refermée)
+    if (is_a_var) {
+        return NULL;
+    }
+
+    char *var = malloc(strlen(line) + 1);
+    int var_index = 0;
+    char **var_list = malloc(sizeof(char *) * (var_nb + 1)); // +1 Pour NULL
+    int var_list_index = 0;
+    is_a_var = 0;
+
+    for (int i=0; line[i] != '\0'; i++) {
+        if (line[i] == '$') {
+            is_a_var = 1;
+            continue;
+        } else if (is_a_var && line[i] == '(') {
+            continue;
+        } else if (is_a_var && line[i] == ')') {
+            is_a_var = 0;
+            var[var_index] = '\0';
+            var_list[var_list_index++] = strdup(var);
+            var_index = 0;
+            continue;
+        } else if (is_a_var) {
+            var[var_index++] = line[i];
+        }
+    }
+    free(var);
+    var_list[var_list_index] = NULL;
+    return var_list;
 }
 
-char **replace_by_variable_content(char **lines, struct variable **var_list);
+char **replace_by_variable_content(char **lines, struct variable **var_list) {
+    for (int i=0; lines[i] != NULL; i++) {
+        char *line = lines[i];
+        if (get_line_type(lines[i] == COMMENTAIRE)) {
+            continue;
+        }
+
+        char *replaced_line = malloc(strlen(line) + 1);
+        int replaced_line_index = 0;
+        char **var_list = detect_and_extract_variable_name_in_line(line);
+        int var_list_index = 0;
+        int is_a_var = 0;
+        for (int j=0; line[j] != '\0'; j++) {
+            if (line[i] == '$') {
+                is_a_var = 1;
+                continue;
+            } else if (is_a_var && line[i] == '(') {
+                continue;
+            } else if (is_a_var && line[i] == ')') {
+                is_a_var = 0;
+                continue;
+            } else if (is_a_var) {
+                
+            } else {
+                replaced_line[replaced_line_index++] = line[j];
+            }
+        }
+    }
+}
 
 /* ========== Fonction Free ============= */
 
