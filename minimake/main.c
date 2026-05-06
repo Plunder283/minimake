@@ -59,7 +59,7 @@ int main(int argc, char *argv[]) {
         free_rules(rule_list);
         return 0;
     }
-
+    
     free_lines(lines);
     free_variables(var_list);
     free_rules(rule_list);

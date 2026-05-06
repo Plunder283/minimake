@@ -329,33 +329,50 @@ static char **detect_and_extract_variable_name_in_line(char *line) {
 }
 
 char **replace_by_variable_content(char **lines, struct variable **var_list) {
-    for (int i=0; lines[i] != NULL; i++) {
+    for (int i = 0; lines[i] != NULL; i++) {
         char *line = lines[i];
-        if (get_line_type(lines[i] == COMMENTAIRE)) {
+
+        // Ignorer les commentaires
+        if (get_line_type(line) == COMMENTAIRE)
             continue;
-        }
 
         char *replaced_line = malloc(strlen(line) + 1);
         int replaced_line_index = 0;
-        char **var_list = detect_and_extract_variable_name_in_line(line);
-        int var_list_index = 0;
+
+        char **vars_in_current_line = detect_and_extract_variable_name_in_line(line);
+        int vars_in_current_line_index = 0;
+
         int is_a_var = 0;
         for (int j=0; line[j] != '\0'; j++) {
-            if (line[i] == '$') {
+            if (line[j] == '$') {
                 is_a_var = 1;
                 continue;
-            } else if (is_a_var && line[i] == '(') {
+            } else if (is_a_var && line[j] == '(') {
                 continue;
-            } else if (is_a_var && line[i] == ')') {
+            } else if (is_a_var && line[j] == ')') {
+                // Remplacer la variable par son content
                 is_a_var = 0;
-                continue;
+                char *var_name = vars_in_current_line[vars_in_current_line_index++];
+                for (int k=0; var_list[k] != NULL; k++) {
+                    if (strcmp(var_list[k]->name, var_name) == 0) {
+                        for (int l=0; var_list[k]->value[l] != '\0'; l++)
+                            replaced_line[replaced_line_index++] = var_list[k]->value[l];
+                        break;
+                    }
+                }
             } else if (is_a_var) {
-                
+                continue;
             } else {
                 replaced_line[replaced_line_index++] = line[j];
             }
         }
+        replaced_line[replaced_line_index] = '\0';
+
+        free_lines(vars_in_current_line);
+        free(lines[i]);
+        lines[i] = replaced_line;
     }
+    return lines;
 }
 
 /* ========== Fonction Free ============= */
