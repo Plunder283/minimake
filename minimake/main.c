@@ -54,6 +54,10 @@ int main(int argc, char *argv[]) {
 
     if (print && var_list != NULL) {
         print_makefile(var_list, rule_list);
+        free_lines(lines);
+        free_variables(var_list);
+        free_rules(rule_list);
+        return 0;
     }
 
     free_lines(lines);

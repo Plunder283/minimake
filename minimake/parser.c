@@ -320,6 +320,21 @@ struct rule **list_rule(char **lines) {
     return rule_list;
 }
 
+static char **detect_and_extract_variable_name_in_line(char *line) {
+    /* Cette fonction devra retourner la liste des noms de variables contenu dans la ligne */
+
+    // Compter le nombre de variable
+    int var_nb = 0;
+
+    int is_a_var = 0;
+    int in_bracket = 0;
+    for (int i=0; line[i] != '\0'; i++);
+}
+
+char **replace_by_variable_content(char **lines, struct variable **var_list);
+
+/* ========== Fonction Free ============= */
+
 void free_rules(struct rule **rule_list) {
     if (rule_list == NULL)
         return;
