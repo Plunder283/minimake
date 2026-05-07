@@ -29,5 +29,6 @@ struct variable **list_variable(char **lines);
 void free_variables(struct variable **var_list);
 struct rule **list_rule(char **lines);
 void free_rules(struct rule **rule_list);
+char **partially_replace_by_variable_content(char **lines, struct variable **var_list);
 
 #endif /* PARSERH */

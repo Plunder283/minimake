@@ -199,8 +199,8 @@ struct variable **list_variable(char **lines) {
             }
             (var->name)[name_index] = '\0';
             j = j + 3; // Aller après le '=' + ' '
-            while (str[j] != '\0') {
-                (var->value)[value_index++] = str[j]; 
+            while (str[j] != '\0' && str[j] != '\n' && str[j] != '\r') {
+                (var->value)[value_index++] = str[j];
                 j++;
             }
             (var->value)[value_index] = '\0';
@@ -283,14 +283,21 @@ static char **detect_and_extract_variable_name_in_line(char *line) {
     int var_nb = 0;
 
     int is_a_var = 0;
+    char closing = '\0'; // Savoir si la var est '${}' ou '$()'
     for (int i=0; line[i] != '\0'; i++) {
         if (line[i] == '$') {
             is_a_var = 1;
             continue;
-        } else if (is_a_var && line[i] == '(') {
+        } else if (is_a_var && (line[i] == '(' || line[i] == '{')) {
+            if (line[i] == '(') {
+                closing = ')';
+            } else {
+                closing = '}';
+            }
             continue;
-        } else if (is_a_var && line[i] == ')') {
+        } else if (is_a_var && line[i] == closing) {
             is_a_var = 0;
+            closing = '\0';
             var_nb++;
             continue;
         }
@@ -306,15 +313,18 @@ static char **detect_and_extract_variable_name_in_line(char *line) {
     char **var_list = malloc(sizeof(char *) * (var_nb + 1)); // +1 Pour NULL
     int var_list_index = 0;
     is_a_var = 0;
+    closing = '\0';
 
     for (int i=0; line[i] != '\0'; i++) {
         if (line[i] == '$') {
             is_a_var = 1;
             continue;
-        } else if (is_a_var && line[i] == '(') {
+        } else if (is_a_var && (line[i] == '(' || line[i] == '{')) {
+            closing = (line[i] == '(') ? ')' : '}';
             continue;
-        } else if (is_a_var && line[i] == ')') {
+        } else if (is_a_var && line[i] == closing) {
             is_a_var = 0;
+            closing = '\0';
             var[var_index] = '\0';
             var_list[var_list_index++] = strdup(var);
             var_index = 0;
@@ -328,49 +338,90 @@ static char **detect_and_extract_variable_name_in_line(char *line) {
     return var_list;
 }
 
-char **replace_by_variable_content(char **lines, struct variable **var_list) {
-    for (int i = 0; lines[i] != NULL; i++) {
-        char *line = lines[i];
+static char *expand_str(char *str, struct variable **var_list) {
+    char **vars_in_str = detect_and_extract_variable_name_in_line(str);
+    if (vars_in_str == NULL)
+        return NULL;
 
-        // Ignorer les commentaires
-        if (get_line_type(line) == COMMENTAIRE)
+    // Calculer la taille exacte de la nouvelle ligne
+    size_t out_len = 0;
+    int tmp_is_var = 0;
+    int tmp_var_index = 0;
+    char tmp_closing = '\0';
+    for (int j = 0; str[j] != '\0'; j++) {
+        if (str[j] == '$') {
+            tmp_is_var = 1;
+        } else if (tmp_is_var && (str[j] == '(' || str[j] == '{')) {
+            tmp_closing = (str[j] == '(') ? ')' : '}';
+        } else if (tmp_is_var && str[j] == tmp_closing) {
+            tmp_is_var = 0;
+            tmp_closing = '\0';
+            char *var_name = vars_in_str[tmp_var_index++];
+            for (int k = 0; var_list[k] != NULL; k++) {
+                if (strcmp(var_list[k]->name, var_name) == 0) {
+                    out_len += strlen(var_list[k]->value);
+                    break;
+                }
+            }
+        } else if (!tmp_is_var) {
+            out_len++;
+        }
+    }
+
+    char *result = malloc(out_len + 1);
+    int result_index = 0;
+    int is_a_var = 0;
+    int var_index = 0;
+    char closing = '\0';
+
+    for (int j = 0; str[j] != '\0'; j++) {
+        if (str[j] == '$') {
+            is_a_var = 1;
+        } else if (is_a_var && (str[j] == '(' || str[j] == '{')) {
+            closing = (str[j] == '(') ? ')' : '}';
+        } else if (is_a_var && str[j] == closing) {
+            is_a_var = 0;
+            closing = '\0';
+            char *var_name = vars_in_str[var_index++];
+            for (int k = 0; var_list[k] != NULL; k++) {
+                if (strcmp(var_list[k]->name, var_name) == 0) {
+                    for (int l = 0; var_list[k]->value[l] != '\0'; l++)
+                        result[result_index++] = var_list[k]->value[l];
+                    break;
+                }
+            }
+        } else if (!is_a_var) {
+            result[result_index++] = str[j];
+        }
+    }
+    result[result_index] = '\0';
+
+    free_lines(vars_in_str);
+    return result;
+}
+
+char **partially_replace_by_variable_content(char **lines, struct variable **var_list) {
+    // Expand les var dans des var
+    for (int i = 0; var_list[i] != NULL; i++) {
+        char *expanded = expand_str(var_list[i]->value, var_list);
+        if (expanded != NULL) {
+            free(var_list[i]->value);
+            var_list[i]->value = expanded;
+        }
+    }
+
+    for (int i = 0; lines[i] != NULL; i++) {
+        if (get_line_type(lines[i]) == COMMENTAIRE)
+            continue;
+        if (get_line_type(lines[i]) == RECETTE) // Pour expand les recettes ça se fait dans exec.c
             continue;
 
-        char *replaced_line = malloc(strlen(line) + 1);
-        int replaced_line_index = 0;
+        char *expanded = expand_str(lines[i], var_list);
+        if (expanded == NULL)
+            return NULL;
 
-        char **vars_in_current_line = detect_and_extract_variable_name_in_line(line);
-        int vars_in_current_line_index = 0;
-
-        int is_a_var = 0;
-        for (int j=0; line[j] != '\0'; j++) {
-            if (line[j] == '$') {
-                is_a_var = 1;
-                continue;
-            } else if (is_a_var && line[j] == '(') {
-                continue;
-            } else if (is_a_var && line[j] == ')') {
-                // Remplacer la variable par son content
-                is_a_var = 0;
-                char *var_name = vars_in_current_line[vars_in_current_line_index++];
-                for (int k=0; var_list[k] != NULL; k++) {
-                    if (strcmp(var_list[k]->name, var_name) == 0) {
-                        for (int l=0; var_list[k]->value[l] != '\0'; l++)
-                            replaced_line[replaced_line_index++] = var_list[k]->value[l];
-                        break;
-                    }
-                }
-            } else if (is_a_var) {
-                continue;
-            } else {
-                replaced_line[replaced_line_index++] = line[j];
-            }
-        }
-        replaced_line[replaced_line_index] = '\0';
-
-        free_lines(vars_in_current_line);
         free(lines[i]);
-        lines[i] = replaced_line;
+        lines[i] = expanded;
     }
     return lines;
 }

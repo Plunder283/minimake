@@ -47,10 +47,19 @@ int main(int argc, char *argv[]) {
         printf("Error: could not open file\n");
         return 1;
     }
+
     pretty_lines(lines);
 
     struct variable **var_list = list_variable(lines);
     struct rule **rule_list = list_rule(lines);
+    lines = partially_replace_by_variable_content(lines, var_list);
+
+    
+    if (lines == NULL) {
+        printf("Erreur: Makefile Incorrect (Variable non refermée)\n");
+        return 2;
+    }
+
 
     if (print && var_list != NULL) {
         print_makefile(var_list, rule_list);
@@ -60,6 +69,24 @@ int main(int argc, char *argv[]) {
         return 0;
     }
     
+    // DEBUG
+    partially_replace_by_variable_content(lines, var_list);
+    print_lines(lines);
+    // DEBUG END
+
+
+    /*
+        TODO:
+            - Execution + Choix de la target -> Faire (exec.c exec.h) -> Faudra update le Makefile
+            - Verifier si y a pas de loop dans les targets (Casse couille à implementer, à voir si vraiment necessaire)
+            - Rajouter des gestions d'erreur (J'aurais du le faire plus tôt malheureusement)
+
+        POST TODO:
+            - Faire tags pour voir si c'est ok
+            - Me barrer sur une île deserte et creer une ferme
+    */
+
+
     free_lines(lines);
     free_variables(var_list);
     free_rules(rule_list);
