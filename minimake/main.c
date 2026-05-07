@@ -1,14 +1,11 @@
 #include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
-#include <unistd.h>
-#include <sys/wait.h>
-#include <sys/stat.h>
-#include "parser.h"
-#include "debug.h"
-#include "utils.h"
+
+#include "debug/debug.h"
+#include "utils/utils.h"
+#include "parser/parser.h"
+#include "cli/pretty_print.h"
 
 void print_options() {
     printf("Usage: minimake [OPTIONS] [TARGETS]\n");
@@ -42,17 +39,17 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    char **lines = file_to_str_char(file_str);
+    char **lines = read_lines_from_file(file_str);
     if (lines == NULL) {
         printf("Error: could not open file\n");
         return 1;
     }
 
-    pretty_lines(lines);
+    clean_lines(lines);
 
     struct variable **var_list = list_variable(lines);
     struct rule **rule_list = list_rule(lines);
-    lines = partially_replace_by_variable_content(lines, var_list);
+    lines = partially_replace_by_variable_content(lines, var_list, rule_list);
 
     
     if (lines == NULL) {

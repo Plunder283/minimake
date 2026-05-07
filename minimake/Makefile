@@ -1,8 +1,8 @@
 CC=gcc
 FLAGS=-Wall -Wextra -fsanitize=address -g
-
+dependencies=parser/parser.c debug/debug.c utils/utils.c cli/pretty_print.c
 minimake:
-	$(CC) $(FLAGS) main.c parser.c debug.c utils.c -o minimake
+	$(CC) $(FLAGS) main.c $(dependencies) -o minimake
 
 clean:
 	$(RM) minimake
