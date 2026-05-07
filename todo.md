@@ -1,3 +1,0 @@
-- [ ] Finir l'option -p (presque finie)
-- [ ] Continuer le parser
-- [ ] Mettre en place l'execution
