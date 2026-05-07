@@ -401,6 +401,8 @@ static char *expand_str(char *str, struct variable **var_list) {
 }
 
 char **partially_replace_by_variable_content(char **lines, struct variable **var_list) {
+    /* Expand les var dans toutes les lignes sauf les recettes et met à jour la var list*/
+
     // Expand les var dans des var
     for (int i = 0; var_list[i] != NULL; i++) {
         char *expanded = expand_str(var_list[i]->value, var_list);

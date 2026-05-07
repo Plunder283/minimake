@@ -70,8 +70,8 @@ int main(int argc, char *argv[]) {
     }
     
     // DEBUG
-    partially_replace_by_variable_content(lines, var_list);
-    print_lines(lines);
+    //partially_replace_by_variable_content(lines, var_list);
+    //print_lines(lines);
     // DEBUG END
 
 
