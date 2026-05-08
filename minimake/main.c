@@ -20,6 +20,7 @@ void print_options() {
 
 int main(int argc, char *argv[]) {
     char *file_str = NULL;
+    int file_explicitly_set = 0;
     int print = 0;
     char **targets = malloc(argc * sizeof(char *));
     int target_count = 0;
@@ -30,16 +31,13 @@ int main(int argc, char *argv[]) {
             free(targets);
             return 0;
         } else if (strcmp(argv[i], "-f") == 0) {
-            if (i == argc - 1) {
-                fprintf(stderr, "Error no file is given after \"-f\"\n");
-                free(targets);
-                return 3;
-            } else if (argv[i+1][0] == '-') {
-                fprintf(stderr, "Error no file is given after \"-f\"\n");
+            if (i == argc - 1 || argv[i+1][0] == '-') {
+                fprintf(stderr, "Error: no file is given after \"-f\"\n");
                 free(targets);
                 return 2;
             }
             file_str = argv[i+1];
+            file_explicitly_set = 1;
             i++;
         } else if (strcmp(argv[i], "-p") == 0) {
             print = 1;
@@ -51,6 +49,11 @@ int main(int argc, char *argv[]) {
 
     char **lines = read_lines_from_file(file_str);
     if (lines == NULL) {
+        if (file_explicitly_set) {
+            fprintf(stderr, "minimake: %s: No such file or directory\n", file_str);
+            free(targets);
+            return 3;
+        }
         fprintf(stderr, "Error: could not open file\n");
         free(targets);
         return 2;

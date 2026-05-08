@@ -19,6 +19,7 @@ static struct rule *find_rule(const char *name, struct rule **rule_list) {
 
 static int run_command(const char *cmd) {
     printf("%s\n", cmd);
+    fflush(stdout);
     pid_t pid = fork();
     if (pid < 0)
         return 1;

@@ -187,7 +187,7 @@ static int continue_after_useless_char(char **lines, int blank_pos) {
         next++;
     }
 
-    if (lines[next] != NULL && lines[next][0] == '\t') {
+    if (lines[next] != NULL && (lines[next][0] == '\t' || lines[next][0] == ' ')) {
         return 1;
     }
 
@@ -259,7 +259,7 @@ static void parse_recipe(struct rule *rule, char **lines, int start) {
     int count = 0;
     int line = start;
     while (lines[line] != NULL) {
-        if (lines[line][0] == '\t') { 
+        if (lines[line][0] == '\t' || lines[line][0] == ' ') {
             count++; line++;
         }
         else if (is_blank_line(lines[line])) {
@@ -277,8 +277,8 @@ static void parse_recipe(struct rule *rule, char **lines, int start) {
     int cmd_index = 0;
     line = start;
     while (lines[line] != NULL) {
-        if (lines[line][0] == '\t') {
-            const char *cmd_start = lines[line] + 1;
+        if (lines[line][0] == '\t' || lines[line][0] == ' ') {
+            const char *cmd_start = lines[line];
             while (*cmd_start == '\t' || *cmd_start == ' ')
                 cmd_start++;
             char *cmd = strdup(cmd_start);

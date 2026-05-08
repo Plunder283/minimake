@@ -56,7 +56,7 @@ enum TYPE get_line_type(char *line) {
     if (line[0] == '#')
         return COMMENTAIRE;
 
-    if (line[0] == '\t')
+    if (line[0] == '\t' || line[0] == ' ')
         return COMMANDE;
 
     for (int i = 0; line[i] != '\0'; i++) {
