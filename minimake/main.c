@@ -7,6 +7,7 @@
 #include "utils/utils.h"
 #include "parser/parser.h"
 #include "cli/pretty_print.h"
+#include "exec/exec.h"
 
 void print_options() {
     printf("Usage: minimake [OPTIONS] [TARGETS]\n");
@@ -30,11 +31,11 @@ int main(int argc, char *argv[]) {
             return 0;
         } else if (strcmp(argv[i], "-f") == 0) {
             if (i == argc - 1) {
-                printf("Error no file is given after \"-f\"");
+                fprintf(stderr, "Error no file is given after \"-f\"\n");
                 free(targets);
                 return 3;
             } else if (argv[i+1][0] == '-') {
-                printf("Error no file is given after \"-f\"");
+                fprintf(stderr, "Error no file is given after \"-f\"\n");
                 free(targets);
                 return 2;
             }
@@ -50,7 +51,8 @@ int main(int argc, char *argv[]) {
 
     char **lines = read_lines_from_file(file_str);
     if (lines == NULL) {
-        printf("Error: could not open file\n");
+        fprintf(stderr, "Error: could not open file\n");
+        free(targets);
         return 2;
     }
 
@@ -62,7 +64,10 @@ int main(int argc, char *argv[]) {
 
     
     if (lines == NULL) {
-        printf("Erreur: Makefile Incorrect (Variable non refermée)\n");
+        fprintf(stderr, "Erreur: Makefile Incorrect (Variable non refermée)\n");
+        free(targets);
+        free_variables(var_list);
+        free_rules(rule_list);
         return 2;
     }
 
@@ -76,21 +81,11 @@ int main(int argc, char *argv[]) {
     }
 
 
-    /*
-        TODO:
-            - Execution + Choix de la target -> Faire (exec.c exec.h) -> Faudra update le Makefile
-            - Verifier si y a pas de loop dans les targets (Casse couille à implementer, à voir si vraiment necessaire)
-            - Rajouter des gestions d'erreur (J'aurais du le faire plus tôt malheureusement)
-
-        POST TODO:
-            - Faire tags pour voir si c'est ok
-            - Me barrer sur une île deserte et creer une ferme
-    */
-
+    int ret = compile(var_list, rule_list, targets);
 
     free(targets);
     free_lines(lines);
     free_variables(var_list);
     free_rules(rule_list);
-    return 0;
+    return ret;
 }

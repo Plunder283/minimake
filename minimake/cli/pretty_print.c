@@ -12,7 +12,7 @@ static void print_variable_from_list_for_print_makefile(struct variable **var_li
 
 static void print_rules_from_list_for_print_makefile(struct rule **rule_list) {
     for (int i = 0; rule_list[i] != NULL; i++) {
-        printf("(%s):", rule_list[i]->target);
+        printf("(%s):", rule_list[i]->name);
 
         if (rule_list[i]->dependencies != NULL) {
             for (int j = 0; rule_list[i]->dependencies[j] != NULL; j++)

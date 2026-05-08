@@ -10,7 +10,7 @@ enum TYPE {
 };
 
 struct rule {
-    char *target;
+    char *name;
     char **recipe;
     char **dependencies;
 };

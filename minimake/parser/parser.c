@@ -145,8 +145,8 @@ struct variable **list_variable(char **lines) {
 
         if (get_line_type(str) == VARIABLE) {
             struct variable *var = malloc(sizeof(struct variable));
-            var->name = malloc(strlen(str + 1));
-            var->value = malloc(strlen(str + 1));
+            var->name = malloc(strlen(str) + 1);
+            var->value = malloc(strlen(str) + 1);
             int name_index = 0;
             int value_index = 0;
             int j = 0;
@@ -197,13 +197,13 @@ static int continue_after_useless_char(char **lines, int blank_pos) {
 static int parse_target(struct rule *rule, const char *str) {
     /* Extrait le nom de la target et renvoie l'index du premier caractere après les ':' */
 
-    rule->target = malloc(strlen(str) + 1);
+    rule->name = malloc(strlen(str) + 1);
     int cursor = 0;
     int target_len = 0;
     while (str[cursor] != '\0' && str[cursor] != ':') {
-        rule->target[target_len++] = str[cursor++];
+        rule->name[target_len++] = str[cursor++];
     }
-    rule->target[target_len] = '\0';
+    rule->name[target_len] = '\0';
 
     if (str[cursor] == ':') {
         cursor++;
@@ -385,7 +385,7 @@ char *expand_str(char *str, struct variable **var_list) {
     return result;
 }
 
-void replace_by_variable_content_in_recette(struct rule **rule_list, struct variable **var_list) {
+void replace_by_variable_content_in_command(struct rule **rule_list, struct variable **var_list) {
     for (int i = 0; rule_list[i] != NULL; i++) {
         if (rule_list[i]->recipe == NULL)
             continue;
