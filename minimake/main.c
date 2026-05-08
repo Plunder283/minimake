@@ -51,7 +51,7 @@ int main(int argc, char *argv[]) {
     char **lines = read_lines_from_file(file_str);
     if (lines == NULL) {
         printf("Error: could not open file\n");
-        return 1;
+        return 2;
     }
 
     clean_lines(lines);
