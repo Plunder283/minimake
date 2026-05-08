@@ -8,6 +8,10 @@
 #include "../utils/utils.h"
 #include "../parser/parser.h"
 
+static int file_exist(char *filename) {
+    return access(filename, F_OK) ? 0 : 1; 
+}
+
 static struct rule *find_rule(const char *name, struct rule **rule_list) {
     for (int i = 0; rule_list[i] != NULL; i++) {
         if (strcmp(rule_list[i]->name, name) == 0)
@@ -39,6 +43,8 @@ static int exec_target(struct rule *target, struct rule **rule_list) {
     for (int i = 0; target->dependencies[i] != NULL; i++) {
         struct rule *dependency = find_rule(target->dependencies[i], rule_list);
         if (dependency == NULL) {
+            if (file_exist(target->dependencies[i]))
+                continue;
             fprintf(stderr, "minimake: *** No rule to make target '%s', needed by '%s'.  Stop.\n", target->dependencies[i], target->name);
             return 2;
         }
