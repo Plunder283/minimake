@@ -11,31 +11,25 @@ static void print_variable_from_list_for_print_makefile(struct variable **var_li
 }
 
 static void print_rules_from_list_for_print_makefile(struct rule **rule_list) {
-    for (int i=0; rule_list[i] != NULL; i++) {
+    for (int i = 0; rule_list[i] != NULL; i++) {
         printf("(%s):", rule_list[i]->target);
-        
-        int first = 1;
-        int has_dependencies = 0;
-        for (int j=0; rule_list[i]->dependencies[j] != '\0'; j++) {
-            has_dependencies = 1;
-            if (first) {
-                printf(" [%c", rule_list[i]->dependencies[j]);
-                first = 0;
-            } else if (rule_list[i]->dependencies[j] == ' '){
-                printf("]");
-                first = 1;
-            } else {
-                printf("%c", rule_list[i]->dependencies[j]);
-            }
+
+        if (rule_list[i]->dependencies != NULL) {
+            for (int j = 0; rule_list[i]->dependencies[j] != NULL; j++)
+                printf(" [%s]", rule_list[i]->dependencies[j]);
         }
-        if (has_dependencies)
-            printf("]\n");
-        printf("%s\n", rule_list[i]->recipe ? rule_list[i]->recipe : "");
+        printf("\n");
+
+        char **recipe = rule_list[i]->recipe;
+        if (recipe == NULL)
+            continue;
+        for (int j = 0; recipe[j] != NULL; j++)
+            printf("\t'%s'\n", recipe[j]);
     }
 }
 
 void print_makefile(struct variable **var_list, struct rule **rule_list) {
-    printf("# variable\n");
+    printf("# variables\n");
     print_variable_from_list_for_print_makefile(var_list);
     printf("\n");
     printf("# rules\n");

@@ -11,8 +11,8 @@ enum TYPE {
 
 struct rule {
     char *target;
-    char *recipe;
-    char *dependencies;
+    char **recipe;
+    char **dependencies;
 };
 
 struct variable {

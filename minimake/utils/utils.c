@@ -11,8 +11,16 @@ void free_rules(struct rule **rule_list) {
         return;
     for (int i = 0; rule_list[i] != NULL; i++) {
         free(rule_list[i]->target);
-        free(rule_list[i]->dependencies);
-        free(rule_list[i]->recipe);
+        if (rule_list[i]->dependencies != NULL) {
+            for (int j = 0; rule_list[i]->dependencies[j] != NULL; j++)
+                free(rule_list[i]->dependencies[j]);
+            free(rule_list[i]->dependencies);
+        }
+        if (rule_list[i]->recipe != NULL) {
+            for (int j = 0; rule_list[i]->recipe[j] != NULL; j++)
+                free(rule_list[i]->recipe[j]);
+            free(rule_list[i]->recipe);
+        }
         free(rule_list[i]);
     }
     free(rule_list);
@@ -195,8 +203,22 @@ void print_variable_from_list(struct variable **var_list) {
 void print_rules_from_list(struct rule **rule_list) {
     for (int i = 0; rule_list[i] != NULL; i++) {
         printf("target: %s\n", rule_list[i]->target);
-        printf("dependencies: %s\n", rule_list[i]->dependencies ? rule_list[i]->dependencies : "(none)");
-        printf("recipe: %s\n", rule_list[i]->recipe ? rule_list[i]->recipe : "(none)");
+        if (rule_list[i]->dependencies == NULL || rule_list[i]->dependencies[0] == NULL) {
+            printf("dependencies: (none)\n");
+        } else {
+            printf("dependencies:");
+            for (int j = 0; rule_list[i]->dependencies[j] != NULL; j++)
+                printf(" %s", rule_list[i]->dependencies[j]);
+            printf("\n");
+        }
+        if (rule_list[i]->recipe == NULL) {
+            printf("recipe: (none)\n");
+        } else {
+            printf("recipe:");
+            for (int j = 0; rule_list[i]->recipe[j] != NULL; j++)
+                printf(" '%s'", rule_list[i]->recipe[j]);
+            printf("\n");
+        }
     }
 }
 

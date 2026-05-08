@@ -82,15 +82,8 @@ static char *parse_line(char *str) {
             while (str[i] == ' ' || str[i] == '\t') {
                 i++;
             }
-            char prev_c = '\0';
             while (str[i] != '\0') {
-                char c = (str[i] == '\t') ? ' ' : str[i]; // Degager tab inutiles
-                if (c == ' ' && prev_c == ' ') {
-                    i++;
-                    continue;
-                }
-                new_str[index++] = c;
-                prev_c = c;
+                new_str[index++] = str[i];
                 i++;
             }
             new_str[index] = '\0';
@@ -180,64 +173,150 @@ struct variable **list_variable(char **lines) {
     return var_list;
 }
 
+static int is_blank_line(const char *line) {
+    if (line[0] == '\n' || line[0] == '\r' || line[0] == '\0') {
+        return 1;
+    }
+    return 0;
+}
+
+static int continue_after_useless_char(char **lines, int blank_pos) {
+    /* Verifie si une tabulation est mise sans rien derriere */
+    int next = blank_pos + 1;
+    while (lines[next] != NULL && is_blank_line(lines[next])) {
+        next++;
+    }
+
+    if (lines[next] != NULL && lines[next][0] == '\t') {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int parse_target(struct rule *rule, const char *str) {
+    /* Extrait le nom de la target et renvoie l'index du premier caractere après les ':' */
+
+    rule->target = malloc(strlen(str) + 1);
+    int cursor = 0;
+    int target_len = 0;
+    while (str[cursor] != '\0' && str[cursor] != ':') {
+        rule->target[target_len++] = str[cursor++];
+    }
+    rule->target[target_len] = '\0';
+
+    if (str[cursor] == ':') {
+        cursor++;
+    }
+
+    while (str[cursor] == ' ') {
+        cursor++;
+    }
+
+    return cursor;
+}
+
+static void parse_dependencies(struct rule *rule, const char *str, int dependecies_start) {
+    /* 
+    Extrait les dependences
+        int dependencies_start -> index du premier char des dependences
+    */
+
+    int count = 0;
+    int in_word = 0;
+    for (int i = dependecies_start; str[i] != '\0' && str[i] != '\n'; i++) {
+        if (str[i] != ' ' && !in_word) { 
+            count++; in_word = 1;
+        }
+        else if (str[i] == ' ') {
+            in_word = 0;
+        }
+    }
+
+    rule->dependencies = malloc(sizeof(char *) * (count + 1));
+    int depencencies_index = 0;
+    char buff[strlen(str) + 1]; // Stockage temporaire pour le mot actuel pour le strdup plus tard
+    int buff_len = 0;
+
+    // Ajouter les dependences sous forme de char **
+    for (int i = dependecies_start; str[i] != '\0' && str[i] != '\n'; i++) {
+        if (str[i] != ' ') {
+            buff[buff_len++] = str[i];
+        } else if (buff_len > 0) {
+            buff[buff_len] = '\0';
+            rule->dependencies[depencencies_index++] = strdup(buff);
+            buff_len = 0;
+        }
+    }
+    if (buff_len > 0) { // Petite dernière
+        buff[buff_len] = '\0';
+        rule->dependencies[depencencies_index++] = strdup(buff);
+    }
+    rule->dependencies[depencencies_index] = NULL;
+}
+
+static void parse_recipe(struct rule *rule, char **lines, int start) {
+    int count = 0;
+    int line = start;
+    while (lines[line] != NULL) {
+        if (lines[line][0] == '\t') { 
+            count++; line++;
+        }
+        else if (is_blank_line(lines[line])) {
+            if (continue_after_useless_char(lines, line)) {
+                line++;
+            } else {
+                break;
+            }
+        } else {
+            break;
+        }
+    }
+
+    rule->recipe = malloc(sizeof(char *) * (count + 1));
+    int cmd_index = 0;
+    line = start;
+    while (lines[line] != NULL) {
+        if (lines[line][0] == '\t') {
+            const char *cmd_start = lines[line] + 1;
+            while (*cmd_start == '\t' || *cmd_start == ' ')
+                cmd_start++;
+            char *cmd = strdup(cmd_start);
+            size_t len = strlen(cmd);
+            while (len > 0 && (cmd[len - 1] == '\n' || cmd[len - 1] == '\r'))
+                cmd[--len] = '\0';
+            rule->recipe[cmd_index++] = cmd;
+            line++;
+        } else if (is_blank_line(lines[line])) {
+            if (continue_after_useless_char(lines, line)) {
+                line++;
+            } else {
+                break;
+            }
+        } else {
+            break;
+        }
+    }
+    rule->recipe[cmd_index] = NULL;
+}
+
 struct rule **list_rule(char **lines) {
     int count = 0;
-
-    for (int i = 0; lines[i] != NULL; i++) {
+    for (int i = 0; lines[i] != NULL; i++)
         if (get_line_type(lines[i]) == RECETTE)
             count++;
-    }
 
     struct rule **rule_list = malloc(sizeof(struct rule *) * (count + 1));
     int rule_list_index = 0;
 
     for (int i = 0; lines[i] != NULL; i++) {
-        char *str = lines[i];
-
-        if (get_line_type(str) == RECETTE) {
-            struct rule *rule = malloc(sizeof(struct rule));
-            rule->target = malloc(strlen(str) + 1);
-            rule->dependencies = malloc(strlen(str) + 1);
-
-            int dependencies_index = 0;
-            int target_index = 0;
-            int j = 0;
-
-            while (str[j] != '\0' && str[j] != ':') {
-                rule->target[target_index++] = str[j];
-                j++;
-            }
-            rule->target[target_index] = '\0';
-
-            if (str[j] == ':') j++;
-            while (str[j] == ' ') j++;
-
-            while (str[j] != '\0' && str[j] != '\n') {
-                rule->dependencies[dependencies_index++] = str[j];
-                j++;
-            }
-            rule->dependencies[dependencies_index] = '\0';
-
-            int recipe_len = 0;
-            int k = i + 1;
-            while (lines[k] != NULL && lines[k][0] == '\t') {
-                recipe_len += strlen(lines[k]) + 1;
-                k++;
-            }
-            rule->recipe = malloc(recipe_len + 1);
-            int recipe_index = 0;
-            k = i + 1;
-            while (lines[k] != NULL && lines[k][0] == '\t') {
-                int len = strlen(lines[k]);
-                memcpy(rule->recipe + recipe_index, lines[k], len);
-                recipe_index += len;
-                rule->recipe[recipe_index++] = '\n';
-                k++;
-            }
-            rule->recipe[recipe_index] = '\0';
-
-            rule_list[rule_list_index++] = rule;
-        }
+        if (get_line_type(lines[i]) != RECETTE)
+            continue;
+        struct rule *rule = malloc(sizeof(struct rule));
+        int dependecies_start = parse_target(rule, lines[i]);
+        parse_dependencies(rule, lines[i], dependecies_start);
+        parse_recipe(rule, lines, i + 1);
+        rule_list[rule_list_index++] = rule;
     }
 
     rule_list[rule_list_index] = NULL;
@@ -274,10 +353,12 @@ char **partially_replace_by_variable_content(char **lines, struct variable **var
     for (int i = 0; rule_list[i] != NULL; i++) {
         if (rule_list[i]->dependencies == NULL)
             continue;
-        char *expanded = expand_str(rule_list[i]->dependencies, var_list);
-        if (expanded != NULL) {
-            free(rule_list[i]->dependencies);
-            rule_list[i]->dependencies = expanded;
+        for (int j = 0; rule_list[i]->dependencies[j] != NULL; j++) {
+            char *expanded = expand_str(rule_list[i]->dependencies[j], var_list);
+            if (expanded != NULL) {
+                free(rule_list[i]->dependencies[j]);
+                rule_list[i]->dependencies[j] = expanded;
+            }
         }
     }
 
