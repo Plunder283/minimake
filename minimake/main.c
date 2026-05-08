@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "debug/debug.h"
@@ -19,25 +20,33 @@ void print_options() {
 int main(int argc, char *argv[]) {
     char *file_str = NULL;
     int print = 0;
+    char **targets = malloc(argc * sizeof(char *));
+    int target_count = 0;
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-h") == 0) {
             print_options();
+            free(targets);
             return 0;
         } else if (strcmp(argv[i], "-f") == 0) {
             if (i == argc - 1) {
                 printf("Error no file is given after \"-f\"");
+                free(targets);
                 return 3;
             } else if (argv[i+1][0] == '-') {
                 printf("Error no file is given after \"-f\"");
+                free(targets);
                 return 2;
             }
             file_str = argv[i+1];
             i++;
         } else if (strcmp(argv[i], "-p") == 0) {
             print = 1;
+        } else {
+            targets[target_count++] = argv[i];
         }
     }
+    targets[target_count] = NULL;
 
     char **lines = read_lines_from_file(file_str);
     if (lines == NULL) {
@@ -65,11 +74,6 @@ int main(int argc, char *argv[]) {
         free_rules(rule_list);
         return 0;
     }
-    
-    // DEBUG
-    //partially_replace_by_variable_content(lines, var_list);
-    //print_lines(lines);
-    // DEBUG END
 
 
     /*
@@ -84,6 +88,7 @@ int main(int argc, char *argv[]) {
     */
 
 
+    free(targets);
     free_lines(lines);
     free_variables(var_list);
     free_rules(rule_list);
