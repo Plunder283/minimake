@@ -30,5 +30,4 @@ void print_variable_from_list(struct variable **var_list);
 void print_rules_from_list(struct rule **rule_list);
 
 char **detect_and_extract_variable_name_in_line(char *line);
-char *expand_str(char *str, struct variable **var_list);
 #endif /* UTILSH */
