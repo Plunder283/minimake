@@ -1,4 +1,4 @@
-all: l_rule
+all: l_grule
      echo Hello
-l_rule:
+l_grule:
      ls to/

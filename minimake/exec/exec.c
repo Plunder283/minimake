@@ -49,8 +49,10 @@ static int exec_target(struct rule *target, struct rule **rule_list) {
 
     for (int i = 0; target->recipe[i] != NULL; i++) {
         int ret = run_command(target->recipe[i]);
-        if (ret != 0)
-            return ret;
+        if (ret != 0) {
+            fprintf(stderr, "minimake: *** [%s] Error %d\n", target->name, ret);
+            return 2;
+        }
     }
     return 0;
 }
