@@ -1,6 +1,4 @@
-all: ${FILE}
-        echo useless rule
+VAR=42
 
-FILE=foo bar
-OBJ=${SRC}.o
-SRC = main.c
+all:
+        echo The answer is ${VAR

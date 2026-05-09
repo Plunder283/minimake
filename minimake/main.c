@@ -63,16 +63,18 @@ int main(int argc, char *argv[]) {
 
     struct variable **var_list = list_variable(lines);
     struct rule **rule_list = list_rule(lines);
+    char **original_lines = lines;
     lines = partially_replace_by_variable_content(lines, var_list, rule_list);
 
-    
     if (lines == NULL) {
-        fprintf(stderr, "Erreur: Makefile Incorrect (Variable non refermée)\n");
+        fprintf(stderr, "Error: Makefile Incorrect (Unterminated variable reference)\n");
         free(targets);
         free_variables(var_list);
         free_rules(rule_list);
+        free_lines(original_lines);
         return 2;
     }
+    free_lines(original_lines);
 
 
     if (print && var_list != NULL) {
