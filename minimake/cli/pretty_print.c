@@ -30,8 +30,12 @@ static void print_rules_from_list_for_print_makefile(struct rule **rule_list) {
 
 void print_makefile(struct variable **var_list, struct rule **rule_list) {
     printf("# variables\n");
-    print_variable_from_list_for_print_makefile(var_list);
-    printf("\n");
-    printf("# rules\n");
-    print_rules_from_list_for_print_makefile(rule_list);
+    
+    if (var_list != NULL && var_list[0] != NULL)
+        print_variable_from_list_for_print_makefile(var_list);
+
+    printf("\n# rules\n");
+
+    if (rule_list != NULL && rule_list[0] != NULL)
+        print_rules_from_list_for_print_makefile(rule_list);
 }
