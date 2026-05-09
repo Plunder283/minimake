@@ -74,9 +74,6 @@ int main(int argc, char *argv[]) {
         free_lines(original_lines);
         return 2;
     }
-    free_lines(original_lines);
-
-
     if (print && var_list != NULL) {
         print_makefile(var_list, rule_list);
         free_lines(lines);
