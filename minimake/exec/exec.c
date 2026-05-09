@@ -68,7 +68,7 @@ int compile(struct variable **var_list, struct rule **rule_list, char **targets)
 
     if (targets[0] == NULL) {
         if (rule_list[0] == NULL) {
-            fprintf(stderr, "minimake: No targets found\n");
+            fprintf(stdout, "minimake: *** No targets.  Stop.\n");
             return 2;
         }
         return exec_target(rule_list[0], rule_list);
