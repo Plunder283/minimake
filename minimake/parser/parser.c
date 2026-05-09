@@ -478,11 +478,44 @@ static int expand_lines(char **lines, struct variable **var_list) {
     return 1;
 }
 
+static void expand_and_filter_rule_names(struct rule **rule_list, struct variable **var_list) {
+    /* Expand le nom des rules et le retire de la liste si vide */
+    int write_index = 0;
+    for (int i = 0; rule_list[i] != NULL; i++) {
+        char *expanded = expand_str(rule_list[i]->name, var_list);
+        if (expanded != NULL && expanded[0] == '\0') {
+            free(expanded);
+            free(rule_list[i]->name);
+            if (rule_list[i]->dependencies != NULL) {
+                
+                for (int j = 0; rule_list[i]->dependencies[j] != NULL; j++)
+                    free(rule_list[i]->dependencies[j]);
+                
+                free(rule_list[i]->dependencies);
+            }
+            if (rule_list[i]->recipe != NULL) {
+                for (int j = 0; rule_list[i]->recipe[j] != NULL; j++)
+                    free(rule_list[i]->recipe[j]);
+
+                free(rule_list[i]->recipe);
+            }
+            free(rule_list[i]);
+        } else {
+            if (expanded != NULL) {
+                free(rule_list[i]->name);
+                rule_list[i]->name = expanded;
+            }
+            rule_list[write_index++] = rule_list[i];
+        }
+    }
+    rule_list[write_index] = NULL;
+}
+
 static void expand_rule_dependencies(struct rule **rule_list, struct variable **var_list) {
     for (int i = 0; rule_list[i] != NULL; i++) {
         if (rule_list[i]->dependencies == NULL)
             continue;
-        
+
         int dep_index = 0;
         while (rule_list[i]->dependencies[dep_index] != NULL) {
             char *expanded = expand_str(rule_list[i]->dependencies[dep_index], var_list);
@@ -492,7 +525,17 @@ static void expand_rule_dependencies(struct rule **rule_list, struct variable **
             }
 
             int word_count = count_words(expanded);
-            if (word_count <= 1) {
+            if (word_count == 0) {
+                free(expanded);
+                free(rule_list[i]->dependencies[dep_index]);
+                int k = dep_index;
+                while (rule_list[i]->dependencies[k] != NULL) {
+                    rule_list[i]->dependencies[k] = rule_list[i]->dependencies[k + 1];
+                    k++;
+                }
+                continue;
+            }
+            if (word_count == 1) {
                 free(rule_list[i]->dependencies[dep_index]);
                 rule_list[i]->dependencies[dep_index] = expanded;
                 dep_index++;
@@ -515,6 +558,7 @@ char **partially_replace_by_variable_content(char **lines, struct variable **var
     if (!expand_lines(lines, var_list))
         return NULL;
 
+    expand_and_filter_rule_names(rule_list, var_list);
     expand_rule_dependencies(rule_list, var_list);
     return lines;
 }
