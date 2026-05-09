@@ -451,15 +451,15 @@ static char **split_dependency(char **deps, int replace_index, const char *expan
 }
 
 static void expand_var_values(struct variable **var_list) {
-
     for (int i = 0; var_list[i] != NULL; i++) {
-
-        char *expanded = expand_str(var_list[i]->value, var_list);
+        struct variable *saved = var_list[i];
+        var_list[i] = NULL;
+        char *expanded = expand_str(saved->value, var_list);
+        var_list[i] = saved;
         if (expanded != NULL) {
             free(var_list[i]->value);
             var_list[i]->value = expanded;
         }
-
     }
 }
 

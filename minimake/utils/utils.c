@@ -56,17 +56,16 @@ enum TYPE get_line_type(char *line) {
     if (line[0] == '#')
         return COMMENTAIRE;
 
-    if (line[0] == '\t' || line[0] == ' ')
-        return COMMANDE;
+    int starts_with_whitespace = (line[0] == '\t' || line[0] == ' ');
 
     for (int i = 0; line[i] != '\0'; i++) {
         if (line[i] == '=')
             return VARIABLE;
         if (line[i] == ':')
-            return RECETTE;
+            return starts_with_whitespace ? COMMANDE : RECETTE;
     }
 
-    return UNDEFINED;
+    return starts_with_whitespace ? COMMANDE : UNDEFINED;
 }
 
 char **detect_and_extract_variable_name_in_line(char *line) {
