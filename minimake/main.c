@@ -11,11 +11,11 @@
 
 void print_options() {
     printf("Usage: minimake [OPTIONS] [TARGETS]\n");
-    printf("\tOPTIONS can be:\n");
-    printf("\t\t\"-h\"            to display the helper\n");
-    printf("\t\t\"-p\"            to print the rules and variables\n");
-    printf("\t\t\"-f\" <filename> to change the make config file, \"Makefile\" by default\n");
-    printf("\tTARGETS are target name of makefile rule to execute");
+    printf("    OPTIONS can be:\n");
+    printf("        \"-h\"            to display the helper\n");
+    printf("        \"-p\"            to print the rules and variables\n");
+    printf("        \"-f\" <filename> to change the make config file, \"Makefile\" by default\n");
+    printf("    TARGETS are target name of makefile rule to execute\n");
 }
 
 int main(int argc, char *argv[]) {
