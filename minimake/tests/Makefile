@@ -1,4 +1,10 @@
-VAR=42
+falseRule:
+    false
+    echo "will not appear"
 
-all:
-        echo The answer is ${VAR
+good:
+    echo "All good!"
+
+doesNotExistRule:
+    notACommand
+    echo "will also not appear"
