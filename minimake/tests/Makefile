@@ -1,9 +1,6 @@
-NEEDED = foo
+all: ${FILE}
+        echo useless rule
 
-all: ${NEEDED}
-
-foo: foo.o
-        gcc -o foo foo.o
-
-foo.o: foo.c
-        gcc -c foo.c
+FILE=foo bar
+OBJ=${SRC}.o
+SRC = main.c

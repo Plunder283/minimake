@@ -198,22 +198,22 @@ static int parse_target(struct rule *rule, const char *str) {
     /* Extrait le nom de la target et renvoie l'index du premier caractere après les ':' */
 
     rule->name = malloc(strlen(str) + 1);
-    int cursor = 0;
+    int pos = 0;
     int target_len = 0;
-    while (str[cursor] != '\0' && str[cursor] != ':') {
-        rule->name[target_len++] = str[cursor++];
+    while (str[pos] != '\0' && str[pos] != ':') {
+        rule->name[target_len++] = str[pos++];
     }
     rule->name[target_len] = '\0';
 
-    if (str[cursor] == ':') {
-        cursor++;
+    if (str[pos] == ':') {
+        pos++;
     }
 
-    while (str[cursor] == ' ') {
-        cursor++;
+    while (str[pos] == ' ') {
+        pos++;
     }
 
-    return cursor;
+    return pos;
 }
 
 static void parse_dependencies(struct rule *rule, const char *str, int dependecies_start) {
@@ -399,45 +399,123 @@ void replace_by_variable_content_in_command(struct rule **rule_list, struct vari
     }
 }
 
-char **partially_replace_by_variable_content(char **lines, struct variable **var_list, struct rule **rule_list) {
-    /* Expand les var dans toutes les lignes sauf dans les commandes et met à jour la var list*/
+static int count_words(const char *str) {
+    int count = 0;
+    int in_word = 0;
+    for (int i = 0; str[i] != '\0'; i++) {
+        if (str[i] != ' ' && !in_word) { 
+            count++;
+            in_word = 1;
+        } else if (str[i] == ' ') {
+            in_word = 0;
+        }
+    }
+    return count;
+}
 
-    // Expand les var dans des var
+static char **split_dependency(char **deps, int replace_index, const char *expanded, int word_count) {
+    int dep_count = 0;
+    while (deps[dep_count] != NULL) {
+        dep_count++;
+    }
+
+    char **new_deps = malloc(sizeof(char *) * (dep_count + word_count));
+    for (int k = 0; k < replace_index; k++) {
+        new_deps[k] = deps[k];
+    }
+
+    int new_index = replace_index;
+    const char *word_ptr = expanded;
+    while (*word_ptr != '\0') {
+        
+        while (*word_ptr == ' ') {
+            word_ptr++;
+        }
+
+        if (*word_ptr == '\0')
+            break;
+
+        const char *dependency_start = word_ptr;
+        while (*word_ptr != '\0' && *word_ptr != ' ') {
+            word_ptr++;
+        }
+
+        new_deps[new_index++] = strndup(dependency_start, word_ptr - dependency_start);
+    }
+
+    for (int k = replace_index + 1; k <= dep_count; k++) {
+        new_deps[new_index++] = deps[k];
+    }
+
+    return new_deps;
+}
+
+static void expand_var_values(struct variable **var_list) {
+
     for (int i = 0; var_list[i] != NULL; i++) {
+
         char *expanded = expand_str(var_list[i]->value, var_list);
         if (expanded != NULL) {
             free(var_list[i]->value);
             var_list[i]->value = expanded;
         }
-    }
 
+    }
+}
+
+static int expand_lines(char **lines, struct variable **var_list) {
     for (int i = 0; lines[i] != NULL; i++) {
         if (get_line_type(lines[i]) == COMMENTAIRE)
             continue;
-        if (get_line_type(lines[i]) == RECETTE) // Pour expand les recettes ça se fait dans exec.c
+        if (get_line_type(lines[i]) == RECETTE) // expand des recettes se fait dans exec.c
             continue;
-
         char *expanded = expand_str(lines[i], var_list);
         if (expanded == NULL)
-            return NULL;
-
+            return 0;
         free(lines[i]);
         lines[i] = expanded;
     }
+    return 1;
+}
 
-    // Expand les var dans les dépendances des regles
+static void expand_rule_dependencies(struct rule **rule_list, struct variable **var_list) {
     for (int i = 0; rule_list[i] != NULL; i++) {
         if (rule_list[i]->dependencies == NULL)
             continue;
-        for (int j = 0; rule_list[i]->dependencies[j] != NULL; j++) {
-            char *expanded = expand_str(rule_list[i]->dependencies[j], var_list);
-            if (expanded != NULL) {
-                free(rule_list[i]->dependencies[j]);
-                rule_list[i]->dependencies[j] = expanded;
+        
+        int dep_index = 0;
+        while (rule_list[i]->dependencies[dep_index] != NULL) {
+            char *expanded = expand_str(rule_list[i]->dependencies[dep_index], var_list);
+            if (expanded == NULL) {
+                dep_index++;
+                continue;
             }
+
+            int word_count = count_words(expanded);
+            if (word_count <= 1) {
+                free(rule_list[i]->dependencies[dep_index]);
+                rule_list[i]->dependencies[dep_index] = expanded;
+                dep_index++;
+                continue;
+            }
+
+            char **new_deps = split_dependency(rule_list[i]->dependencies, dep_index, expanded, word_count);
+            free(rule_list[i]->dependencies[dep_index]);
+            free(rule_list[i]->dependencies);
+            free(expanded);
+            rule_list[i]->dependencies = new_deps;
+            dep_index += word_count;
         }
     }
+}
 
+char **partially_replace_by_variable_content(char **lines, struct variable **var_list, struct rule **rule_list) {
+    expand_var_values(var_list);
+    
+    if (!expand_lines(lines, var_list))
+        return NULL;
+
+    expand_rule_dependencies(rule_list, var_list);
     return lines;
 }
 
